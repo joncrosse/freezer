@@ -30,9 +30,13 @@ supabase.auth.onAuthStateChange((event, session) =>{
     inventoryView.hidden = !session;
 
     if (session && (event === "INITIAL_SESSION" || event === "SIGNED_IN")){
-        setTimeout(loadItems, 0);
+        setTimeout(() => {
+            scheduleReload();
+            startRealtime();
+        }, 0);
     }
     if (!session) {
+        stopRealtime();
         itemList.replaceChildren();
     }
 });
@@ -85,6 +89,12 @@ addForm.addEventListener("submit", async (e) => {
     loadItems();
 });
 
+document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && !inventoryView.hidden){
+        scheduleReload();
+    }
+});
+
 loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     loginError.textContent = "";
@@ -107,6 +117,39 @@ logoutButton.addEventListener("click", async () => {
     const { error } = await supabase.auth.signOut();
     if (error) console.error("logout failed:", error.message);
 });
+
+let itemsChannel = null;
+let reloadTimer = null;
+
+function scheduleReload(){
+    clearTimeout(reloadTimer);
+    reloadTimer = setTimeout(loadItems, 300)
+}
+
+function startRealtime(){
+    if (itemsChannel) return;
+
+    itemsChannel = supabase
+        .channel("items-changes")
+        .on(
+            "postgres_changes",
+            {event: "*", schema: "public", table: "items"},
+            (payload) => {
+                console.log("realtime:", payload.eventType, payload);
+                scheduleReload();
+            }
+        )
+        .subscribe((status) => {
+            console.log("realtime status:", status);
+            if (status === "SUBSCRIBED") scheduleReload();
+        })
+}
+
+function stopRealtime(){
+    if (!itemsChannel) return;
+    supabase.removeChannel(itemsChannel);
+    itemsChannel = null;
+}
 
 async function loadItems(){
     addFrozenOn.value = localToday();
