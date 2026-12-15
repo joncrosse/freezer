@@ -1,0 +1,248 @@
+import {createClient} from "https://esm.sh/@supabase/supabase-js@2";
+
+const SUPABASE_URL = "https://nmlkjzwurerptiuoujpf.supabase.co";
+const SUPABASE_KEY = "sb_publishable_UEoax_7AO2Wis7vdf7KimA_5xZNcjjv";
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const SHELVES = ["Top", "Middle", "Bottom", "Basket", "Door"];
+
+const loginView = document.getElementById("login-view");
+const inventoryView = document.getElementById("inventory-view");
+const loginForm = document.getElementById("login-form");
+const loginButton = document.getElementById("login-button");
+const loginError = document.getElementById("login-error");
+const logoutButton = document.getElementById("logout-button");
+const listStatus = document.getElementById("list-status");
+const itemList = document.getElementById("item-list");
+const addForm = document.getElementById("add-form");
+const addButton = document.getElementById("add-button");
+const addError = document.getElementById("add-error");
+const addFrozenOn = document.getElementById("add-frozen-on");
+
+const addShelf = document.getElementById("add-shelf");
+for (const name of SHELVES){
+    addShelf.append(new Option(name, name))
+}
+
+supabase.auth.onAuthStateChange((event, session) =>{
+    console.log("auth event:", event);
+    loginView.hidden = Boolean(session);
+    inventoryView.hidden = !session;
+
+    if (session && (event === "INITIAL_SESSION" || event === "SIGNED_IN")){
+        setTimeout(loadItems, 0);
+    }
+    if (!session) {
+        itemList.replaceChildren();
+    }
+});
+
+function daysAgo(dateString){
+    const [y,m,d] = dateString.split("-").map(Number);
+    const frozen = new Date(y,m -1, d);
+
+    const today = new Date();
+    today.setHours(0,0,0,0);
+
+    const days = Math.round((today - frozen)/ 86_400_000);
+    if (days === 0) return "today";
+    if (days === 1) return "yesterday";
+
+    return `${days} days ago`;
+}
+
+function localToday(){
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+}
+
+addForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    addError.textContent = "";
+    addButton.disabled = true;
+
+    const unit = document.getElementById("add-unit").value.trim();
+
+    const { error } = await supabase.from("items").insert({
+        name: document.getElementById("add-name").value.trim(),
+        quantity: Number(document.getElementById("add-quantity").value),
+        unit: unit || null,
+        shelf: addShelf.value,
+        frozen_on: addFrozenOn.value,
+    });
+
+    addButton.disabled = false;
+    if (error) {
+        addError.textContent = `Couldn't add item: ${error.message}`;
+        return;
+    }
+
+    addForm.reset();
+    addFrozenOn.value = localToday();
+    loadItems();
+});
+
+loginForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    loginError.textContent = "";
+    loginButton.disabled = true;
+
+    const { error } = await supabase.auth.signInWithPassword({
+        email: document.getElementById("email").value,
+        password: document.getElementById("password").value,
+    });
+
+    loginButton.disabled = false;
+    if(error) {
+        loginError.textContent = error.message;
+    } else {
+        loginForm.reset();
+    }
+});
+
+logoutButton.addEventListener("click", async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) console.error("logout failed:", error.message);
+});
+
+async function loadItems(){
+    addFrozenOn.value = localToday();
+    listStatus.textContent = "Loading...";
+
+    const { data: items, error } = await supabase
+        .from("items")
+        .select("*")
+        .order("frozen_on", {ascending: true});
+
+    if (error) {
+        listStatus.textContent = `Couldn't load items: ${error.message}`;
+        return;
+    }
+
+    renderItems(items);
+}
+
+function renderItems(items){
+    itemList.replaceChildren();
+
+    if (items.length === 0){
+        listStatus.textContent = "The freezer is empty.";
+        return;
+    }
+    listStatus.textContent="";
+
+    const byShelf = new Map(SHELVES.map((shelf) => [shelf, []]));
+    for (const item of items){
+        byShelf.get(item.shelf).push(item);
+    }
+
+    for (const [shelf, shelfItems] of byShelf){
+        if (shelfItems.length === 0) continue;
+
+        const section = document.createElement("section");
+        const heading = document.createElement("h3");
+        heading.textContent = shelf;
+        const ul = document.createElement("ul");
+
+        for (const item of shelfItems) {
+            ul.append(renderItem(item));
+        }
+
+        section.append(heading, ul);
+        itemList.append(section);
+    }
+}
+
+function renderItem(item) {
+    const li = document.createElement("li");
+    li.dataset.id = item.id;
+
+    const label = document.createElement("span");
+    const qty = item.unit ? `${item.quantity} ${item.unit}` : `${item.quantity}`;
+    label.textContent = `${item.name}: ${qty} (frozen ${daysAgo(item.frozen_on)})`;
+
+    const minus = makeButton("−", "decrement", `Remove one ${item.name}`);
+    minus.disabled = item.quantity === 0;
+    const plus = makeButton("+", "increment", `Add one ${item.name}`);
+    
+    const shelf = makeShelfSelect(item.shelf);
+    shelf.dataset.action = "shelf";
+    shelf.setAttribute("aria-label", `Shelf for ${item.name}`);
+
+    li.append(label, minus, plus, shelf);
+
+    if (item.quantity === 0) {
+        const remove = makeButton("remove", "delete", `Remove ${item.name} from list.`);
+        li.append(remove);
+    }
+
+    return li;
+}
+
+function makeButton(text, action, ariaLabel){
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = text;
+    button.dataset.action = action;
+    button.setAttribute("aria-label", ariaLabel);
+    return button;
+}
+
+function makeShelfSelect(current){
+    const select = document.createElement("select");
+    for (const name of SHELVES){
+        select.append(new Option(name, name));
+    }
+    select.value = current;
+    return select;
+}
+
+itemList.addEventListener("click", async (e) => {
+    const button = e.target.closest("button[data-action");
+    if (!button) return;
+
+    const id = button.closest("li").dataset.id;
+    const action = button.dataset.action;
+    button.disabled = true
+    
+    let result;
+    if (action === "delete"){
+        result = await supabase.from("items").delete().eq("id", id).select();
+    } else {
+        const delta = action === "increment" ? 1 : -1;
+        result = await supabase.rpc("adjust_quantity", { item_id: id, delta});
+    }
+
+    if (result.error){
+        button.disabled = false;
+        listStatus.textContent = `Couldn't update: ${result.error.message}`;
+        return;
+    }
+    if (action === "delete" && result.data.length === 0) {
+        await loadItems();
+        listStatus.textContent = "Item wasn't removed. Its quantity may have changed.";
+        return;
+    }
+    loadItems();
+})
+
+itemList.addEventListener("change", async (e) => {
+    if (e.target.dataset.action !== "shelf") return;
+
+    const id = e.target.closest("li").dataset.id;
+    const { data, error } = await supabase
+        .from("items")
+        .update({shelf: e.target.value})
+        .eq("id", id)
+        .select();
+
+    if (error || data.length === 0){
+        await loadItems();
+        listStatus.textContent = `Couldn't move item: ${error?.message ?? "item not found"}`;
+        return;
+    }
+    loadItems();
+});

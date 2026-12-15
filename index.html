@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Freezer</title>
+</head>
+<body>
+  <section id="login-view" hidden>
+    <h1>Freezer login</h1>
+    <form id="login-form">
+      <label>
+        Email
+        <input type="email" id="email" autocomplete="username" required>
+      </label>
+      <label>
+        Password
+        <input type="password" id="password" autocomplete="current-password" required>
+      </label>
+      <button type="submit" id="login-button">Log in</button>
+      <p id="login-error" role="alert"></p>
+    </form>
+  </section>
+
+  <section id="inventory-view" hidden>
+    <h1>What's in the freezer</h1>
+    <form id = "add-form">
+        <h2>Add an item</h2>
+        <label>
+            Name
+            <input type = "text" id = "add-name" required>
+        </label>
+        <label>
+            Quantity
+            <input type = "number" id = "add-quantity" min="1" value="1" required>
+        </label>
+        <label>
+            Unit
+            <input type="text" id="add-unit" placeholder="bags, lbs, packs...">
+        </label>
+        <label>
+            Shelft
+            <select id="add-shelf" required>
+                <option value="" disabled selected>Pick a shelf</option>
+            </select>
+        </label>
+        <label>
+            Frozen on
+            <input type="date" id="add-frozen-on" required>
+        </label>
+        <button type="submit" id="add-button" required>Add</button>
+        <p id="add-error" role="alert"></p>
+    </form>
+    <p id="list-status"></p>
+    <div id="item-list"></div>
+    <button id = "logout-button">Log Out</button>
+  </section>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
