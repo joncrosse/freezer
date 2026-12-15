@@ -1,0 +1,178 @@
+/* ---------- 1. Design tokens ---------- */
+:root {
+  --bg: #f4f6f8;
+  --card: #ffffff;
+  --text: #1d2330;
+  --muted: #5f6b7a;
+  --accent: #2563eb;
+  --danger: #c2410c;
+  --border: #d8dde4;
+  --radius: 12px;
+  --tap: 44px;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11151c;
+    --card: #1b212b;
+    --text: #e8ecf2;
+    --muted: #9aa5b4;
+    --accent: #60a5fa;
+    --danger: #fb923c;
+    --border: #2c3440;
+  }
+}
+
+/* ---------- 2. Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.4;
+  background: var(--bg);
+  color: var(--text);
+}
+
+#login-view, #inventory-view {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+h1 { font-size: 1.5rem; margin: 0.5rem 0 1rem; }
+
+/* ---------- 3. Forms ---------- */
+label {
+  display: block;
+  margin-bottom: 0.75rem;
+  font-weight: 600;
+}
+
+input, select {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  min-height: var(--tap);
+  padding: 0 0.75rem;
+  font: inherit;
+  font-size: max(16px, 1rem);
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+button {
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0 1rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+button[type="submit"] {
+  width: 100%;
+  font-weight: 600;
+  color: #fff;
+  background: var(--accent);
+  border-color: transparent;
+}
+
+button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+button[data-action="delete"] {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#logout-button { display: block; margin: -0.5rem 0 1rem auto; }
+
+#login-error, #add-error { color: var(--danger); }
+#list-status { color: var(--muted); }
+
+/* ---------- 4. Add form (collapsible) ---------- */
+details {
+  margin-bottom: 1.5rem;
+  padding: 0 1rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+details[open] { padding-bottom: 1rem; }
+
+/* ---------- 5. Shelf groups ---------- */
+#item-list section { margin-bottom: 1.5rem; }
+
+#item-list h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+#item-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+/* ---------- 6. Item rows ---------- */
+#item-list li {
+  display: grid;
+  grid-template-columns: var(--tap) var(--tap) 1fr auto;
+  grid-template-areas:
+    "label label label  label"
+    "minus plus  shelf  remove";
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--border);
+}
+
+#item-list li:first-child { border-top: none; }
+
+#item-list li span                           { grid-area: label; }
+#item-list button[data-action="decrement"]   { grid-area: minus; padding: 0; }
+#item-list button[data-action="increment"]   { grid-area: plus;  padding: 0; }
+#item-list select                            { grid-area: shelf; margin-top: 0; }
+#item-list button[data-action="delete"]      { grid-area: remove; }
+
+#item-list li.empty span {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+/* ---------- 7. Wider screens (Echo Show, desktop) ---------- */
+@media (min-width: 36rem) {
+  #item-list li {
+    grid-template-columns: 1fr var(--tap) var(--tap) 9rem auto;
+    grid-template-areas: "label minus plus shelf remove";
+  }
+}

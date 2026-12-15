@@ -159,6 +159,7 @@ function renderItems(items){
 function renderItem(item) {
     const li = document.createElement("li");
     li.dataset.id = item.id;
+    if (item.quantity === 0) li.classList.add("empty");
 
     const label = document.createElement("span");
     const qty = item.unit ? `${item.quantity} ${item.unit}` : `${item.quantity}`;

@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Freezer</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <section id="login-view" hidden>
@@ -24,33 +25,35 @@
 
   <section id="inventory-view" hidden>
     <h1>What's in the freezer</h1>
-    <form id = "add-form">
-        <h2>Add an item</h2>
-        <label>
-            Name
-            <input type = "text" id = "add-name" required>
-        </label>
-        <label>
-            Quantity
-            <input type = "number" id = "add-quantity" min="1" value="1" required>
-        </label>
-        <label>
-            Unit
-            <input type="text" id="add-unit" placeholder="bags, lbs, packs...">
-        </label>
-        <label>
-            Shelft
-            <select id="add-shelf" required>
-                <option value="" disabled selected>Pick a shelf</option>
-            </select>
-        </label>
-        <label>
-            Frozen on
-            <input type="date" id="add-frozen-on" required>
-        </label>
-        <button type="submit" id="add-button" required>Add</button>
-        <p id="add-error" role="alert"></p>
-    </form>
+    <details>
+        <summary>Add an item</summary>
+        <form id = "add-form">
+            <label>
+                Name
+                <input type = "text" id = "add-name" required>
+            </label>
+            <label>
+                Quantity
+                <input type = "number" id = "add-quantity" min="1" value="1" required>
+            </label>
+            <label>
+                Unit
+                <input type="text" id="add-unit" placeholder="bags, lbs, packs...">
+            </label>
+            <label>
+                Shelft
+                <select id="add-shelf" required>
+                    <option value="" disabled selected>Pick a shelf</option>
+                </select>
+            </label>
+            <label>
+                Frozen on
+                <input type="date" id="add-frozen-on" required>
+            </label>
+            <button type="submit" id="add-button" required>Add</button>
+            <p id="add-error" role="alert"></p>
+        </form>
+    </details>
     <p id="list-status"></p>
     <div id="item-list"></div>
     <button id = "logout-button">Log Out</button>
