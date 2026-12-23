@@ -1,6 +1,6 @@
 /* ---------- 1. Design tokens ---------- */
 :root {
-  --bg: #f4f6f8;
+  --bg: #B04090;
   --card: #ffffff;
   --text: #1d2330;
   --muted: #5f6b7a;
@@ -14,7 +14,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #11151c;
+    --bg: #B04090;
     --card: #1b212b;
     --text: #e8ecf2;
     --muted: #9aa5b4;
