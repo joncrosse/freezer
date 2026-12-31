@@ -277,7 +277,7 @@ itemList.addEventListener("click", async (e) => {
         const shelf = button.closest("section").dataset.shelf;
         if (openShelves.has(shelf)) openShelves.delete(shelf);
         else openShelves.add(shelf);
-        renderItem();
+        renderItems();
         return;
     }
 
