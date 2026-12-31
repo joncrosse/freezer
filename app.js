@@ -181,7 +181,7 @@ async function loadItems(){
 function renderItems(){
     itemList.replaceChildren();
     const term = searchBox.value.trim().toLowerCase();
-    const matches = allItems.filter((item) => item.name,toLowerCase().includes(term));
+    const matches = allItems.filter((item) => item.name.toLowerCase().includes(term));
 
     if (matches.length === 0){
         listStatus.textContent = term ? "No matching items." : "The freezer is empty.";
