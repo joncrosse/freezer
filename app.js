@@ -20,7 +20,7 @@ const addError = document.getElementById("add-error");
 const addFrozenOn = document.getElementById("add-frozen-on");
 
 const searchBox = document.getElementById("search");
-const openShelves = new Set();   // empty = all collapsed
+const closedShelves = new Set();   // empty = all collapsed
 let allItems = [];
 
 searchBox.addEventListener("input", renderItems);
@@ -92,7 +92,7 @@ addForm.addEventListener("submit", async (e) => {
         return;
     }
 
-    openShelves.add(addShelf.value);
+    closedShelves.delete(addShelf.value);
     addForm.reset();
     addFrozenOn.value = localToday();
     loadItems();
@@ -196,10 +196,10 @@ function renderItems(){
 
     for (const [shelf, shelfItems] of byShelf){
         if (shelfItems.length === 0) continue;
-        const isOpen = term !== "" || openShelves.has(shelf);
+        const isOpen = term !== "" || !closedShelves.has(shelf);
 
         const section = document.createElement("section");
-        section.dataset.shelft = shelf;
+        section.dataset.shelf = shelf;
         
         const toggle = document.createElement("button");
         toggle.type = "button";
@@ -267,7 +267,7 @@ function makeShelfSelect(current){
 }
 
 itemList.addEventListener("click", async (e) => {
-    const button = e.target.closest("button[data-action");
+    const button = e.target.closest("button[data-action]");
     if (!button) return;
 
     const action = button.dataset.action;
@@ -275,8 +275,8 @@ itemList.addEventListener("click", async (e) => {
     if (action === "toggle-shelf"){
         if (searchBox.value.trim()) return;
         const shelf = button.closest("section").dataset.shelf;
-        if (openShelves.has(shelf)) openShelves.delete(shelf);
-        else openShelves.add(shelf);
+        if (closedShelves.has(shelf)) closedShelves.delete(shelf);
+        else closedShelves.add(shelf);
         renderItems();
         return;
     }
@@ -320,6 +320,6 @@ itemList.addEventListener("change", async (e) => {
         listStatus.textContent = `Couldn't move item: ${error?.message ?? "item not found"}`;
         return;
     }
-    openShelves.add(e.target.value);
+    closedShelves.delete(e.target.value);
     loadItems();
 });
