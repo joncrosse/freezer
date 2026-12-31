@@ -31,7 +31,7 @@
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Century Gothic", "Outfit", system-ui, sans-serif;
   line-height: 1.4;
   background: var(--bg);
   color: var(--text);
