@@ -19,6 +19,64 @@ const addButton = document.getElementById("add-button");
 const addError = document.getElementById("add-error");
 const addFrozenOn = document.getElementById("add-frozen-on");
 
+const colorPanel = document.getElementById("color-panel");
+const colorForm = document.getElementById("color-form");
+const colorError = document.getElementById("color-error");
+
+const colorFields = ["bg", "shelf"].map((name) => ({
+  name,
+  hex: document.getElementById(`${name}-hex`),
+  picker: document.getElementById(`${name}-picker`),
+}));
+
+// Keep each text box and picker in sync
+for (const { hex, picker } of colorFields) {
+  picker.addEventListener("input", () => { hex.value = picker.value; });
+  hex.addEventListener("input", () => {
+    if (hex.checkValidity()) picker.value = hex.value;
+  });
+}
+
+// Dark text on light colors, white text on dark colors
+function textOn(color) {
+  const n = parseInt(color.slice(1), 16);
+  const r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  return (r * 299 + g * 587 + b * 114) / 1000 > 140 ? "#1d2330" : "#ffffff";
+}
+
+function applyColors(settings) {
+  const root = document.documentElement.style;
+  for (const { name, hex, picker } of colorFields) {
+    const color = settings[`${name}_color`];
+    root.setProperty(`--${name}`, color);
+    root.setProperty(`--on-${name}`, textOn(color));
+    if (!colorPanel.open) hex.value = picker.value = color;
+  }
+}
+
+async function loadColors() {
+  const { data, error } = await supabase.from("settings").select("*").single();
+  if (error) return console.error("colors:", error.message);
+  applyColors(data);
+}
+
+colorForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  colorError.textContent = "";
+  const { data, error } = await supabase
+    .from("settings")
+    .update({ bg_color: colorFields[0].hex.value, shelf_color: colorFields[1].hex.value })
+    .eq("id", 1)
+    .select()
+    .single();
+  if (error) {
+    colorError.textContent = `Couldn't save: ${error.message}`;
+    return;
+  }
+  applyColors(data);
+  colorPanel.open = false;
+});
+
 const searchBox = document.getElementById("search");
 const closedShelves = new Set();   // empty = all collapsed
 let allItems = [];
@@ -132,7 +190,7 @@ let reloadTimer = null;
 
 function scheduleReload(){
     clearTimeout(reloadTimer);
-    reloadTimer = setTimeout(loadItems, 300)
+    reloadTimer = setTimeout(() => {loadItems(); loadColors();}, 300);
 }
 
 function startRealtime(){
