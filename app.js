@@ -19,6 +19,12 @@ const addButton = document.getElementById("add-button");
 const addError = document.getElementById("add-error");
 const addFrozenOn = document.getElementById("add-frozen-on");
 
+const searchBox = document.getElementById("search");
+const openShelves = new Set();   // empty = all collapsed
+let allItems = [];
+
+searchBox.addEventListener("input", renderItems);
+
 const addShelf = document.getElementById("add-shelf");
 for (const name of SHELVES){
     addShelf.append(new Option(name, name))
@@ -38,6 +44,8 @@ supabase.auth.onAuthStateChange((event, session) =>{
     if (!session) {
         stopRealtime();
         itemList.replaceChildren();
+        allItems = [];
+        searchBox.value = "";
     }
 });
 
@@ -84,6 +92,7 @@ addForm.addEventListener("submit", async (e) => {
         return;
     }
 
+    openShelves.add(addShelf.value);
     addForm.reset();
     addFrozenOn.value = localToday();
     loadItems();
@@ -152,7 +161,7 @@ function stopRealtime(){
 }
 
 async function loadItems(){
-    addFrozenOn.value = localToday();
+    if (!addForm.closest("details").open) addFrozenOn.value = localToday()
     listStatus.textContent = "Loading...";
 
     const { data: items, error } = await supabase
@@ -165,34 +174,47 @@ async function loadItems(){
         return;
     }
 
-    renderItems(items);
+    allItems = items;
+    renderItems();
 }
 
-function renderItems(items){
+function renderItems(){
     itemList.replaceChildren();
+    const term = searchBox.vale.trim().toLowerCase();
+    const matches = allItems.filter((item) => item.name,toLowerCase().includes(term));
 
-    if (items.length === 0){
-        listStatus.textContent = "The freezer is empty.";
+    if (matches.length === 0){
+        listStatus.textContent = term ? "No matching items." : "The freezer is empty.";
         return;
     }
     listStatus.textContent="";
 
     const byShelf = new Map(SHELVES.map((shelf) => [shelf, []]));
-    for (const item of items){
+    for (const item of matches){
         byShelf.get(item.shelf).push(item);
     }
 
     for (const [shelf, shelfItems] of byShelf){
         if (shelfItems.length === 0) continue;
+        const isOpen = term !== "" || openShelves.has(shelf);
 
         const section = document.createElement("section");
-        const heading = document.createElement("h3");
-        heading.textContent = shelf;
-        const ul = document.createElement("ul");
+        section.dataset.shelft = shelf;
+        
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "shelf-toggle";
+        toggle.dataset.action = "toggle-shelf";
+        toggle.setAttribute("aria-expanded", String(isOpen));
+        toggle.textContent = `${shelf} (${shelfItems.length})`;
 
-        for (const item of shelfItems) {
-            ul.append(renderItem(item));
-        }
+
+        const heading = document.createElement("h3");
+        heading.append(toggle);
+        
+        const ul = document.createElement("ul");
+        ul.hidden = !isOpen;
+        for (const item of shelfItems) ul.append(renderItem(item));
 
         section.append(heading, ul);
         itemList.append(section);
@@ -248,8 +270,18 @@ itemList.addEventListener("click", async (e) => {
     const button = e.target.closest("button[data-action");
     if (!button) return;
 
-    const id = button.closest("li").dataset.id;
     const action = button.dataset.action;
+
+    if (action === "toggle-shelf"){
+        if (searchBox.value.trim()) return;
+        const shelf = button.closest("section").dataset.shelf;
+        if (openShelves.has(shelf)) openShelves.delete(shelf);
+        else openShelves.add(shelf);
+        renderItem();
+        return;
+    }
+
+    const id = button.closest("li").dataset.id;
     button.disabled = true
     
     let result;
@@ -288,5 +320,6 @@ itemList.addEventListener("change", async (e) => {
         listStatus.textContent = `Couldn't move item: ${error?.message ?? "item not found"}`;
         return;
     }
+    openShelves.add(e.target.value);
     loadItems();
 });
